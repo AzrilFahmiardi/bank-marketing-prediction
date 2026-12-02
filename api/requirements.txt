@@ -11,3 +11,5 @@ scikit-learn==1.8.0
 joblib==1.5.3
 pytest==9.0.0
 httpx==0.28.1
+PyJWT>=2.10
+bcrypt>=4.2
