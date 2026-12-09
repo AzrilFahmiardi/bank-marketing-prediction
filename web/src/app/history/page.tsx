@@ -1,22 +1,36 @@
 "use client";
 import { useEffect, useState } from "react";
+import { RequireAuth } from "@/components/RequireAuth";
 import { Histogram } from "@/components/charts";
 import { Card, ErrorNote, PageHeader, Stat, Tag, th } from "@/components/ui";
 import { api } from "@/lib/api";
-import { int, pct } from "@/lib/format";
+import { int, optionLabel, pct } from "@/lib/format";
 import type { HistoryItem, Stats } from "@/lib/types";
 
-export default function HistoryPage() {
+function HistoryContent() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
     Promise.all([api.stats(), api.history(30)])
-      .then(([s, h]) => { setStats(s); setItems(h.items); })
-      .catch((e) => setErr(e instanceof TypeError ? "API tidak terjangkau. Muat ulang beberapa detik lagi." : e.message))
-      .finally(() => setLoading(false));
+      .then(([s, h]) => {
+        if (!cancelled) {
+          setStats(s);
+          setItems(h.items);
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setErr(e instanceof TypeError ? "API tidak terjangkau. Muat ulang beberapa detik lagi." : e.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -51,7 +65,9 @@ export default function HistoryPage() {
                       <tr key={r.id} className="border-b border-border/60 last:border-0">
                         <td className="num whitespace-nowrap py-2 pr-3">{new Date(r.created_at).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" })}</td>
                         <td className="pr-3">{r.source === "single" ? "Satu" : "Batch"}</td>
-                        <td className="pr-3 text-muted">{String(r.input.job)}, {String(r.input.age)} th, {String(r.input.month)}</td>
+                        <td className="pr-3 text-muted">
+                          {optionLabel("job", String(r.input.job))}, {String(r.input.age)} th, {optionLabel("month", String(r.input.month))}
+                        </td>
                         <td className="num pr-3 text-right">{pct(r.probability)}</td>
                         <td>{r.predicted_yes ? <Tag strong>Telepon</Tag> : <Tag>Lewati</Tag>}</td>
                       </tr>
@@ -64,5 +80,13 @@ export default function HistoryPage() {
         </>
       )}
     </>
+  );
+}
+
+export default function HistoryPage() {
+  return (
+    <RequireAuth>
+      <HistoryContent />
+    </RequireAuth>
   );
 }

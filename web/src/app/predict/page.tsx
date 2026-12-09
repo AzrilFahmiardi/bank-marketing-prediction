@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
+import { RequireAuth } from "@/components/RequireAuth";
 import { MeterBar } from "@/components/charts";
 import { Button, Card, ErrorNote, PageHeader, inputCls } from "@/components/ui";
 import { api } from "@/lib/api";
-import { label, pct } from "@/lib/format";
+import { NUMERIC_BOUNDS, description, label, optionLabel, pct, valueLabel } from "@/lib/format";
 import { meta } from "@/lib/meta";
 import type { PredictResult } from "@/lib/types";
 
@@ -11,11 +12,11 @@ type Form = Record<string, string | number>;
 const typical: Form = Object.fromEntries(meta.features.map((f) => [f.name, f.default]));
 const empty: Form = Object.fromEntries(meta.features.map((f) => [f.name, ""]));
 
-const GROUPS: { title: string; fields: string[] }[] = [
-  { title: "Profil", fields: ["age", "job", "marital", "education"] },
-  { title: "Kredit", fields: ["default", "housing", "loan"] },
-  { title: "Kontak", fields: ["contact", "month", "day_of_week", "campaign", "pdays", "previous", "poutcome"] },
-  { title: "Ekonomi", fields: ["emp.var.rate", "cons.price.idx", "cons.conf.idx", "euribor3m", "nr.employed"] },
+const GROUPS: { title: string; note: string; fields: string[] }[] = [
+  { title: "Profil", note: "Informasi demografis dan latar belakang nasabah.", fields: ["age", "job", "marital", "education"] },
+  { title: "Kredit", note: "Status kredit dan pinjaman nasabah saat ini.", fields: ["default", "housing", "loan"] },
+  { title: "Kontak", note: "Riwayat dan waktu kontak pada kampanye pemasaran.", fields: ["contact", "month", "day_of_week", "campaign", "pdays", "previous", "poutcome"] },
+  { title: "Ekonomi", note: "Indikator makroekonomi pada periode kontak (data historis UCI Bank Marketing).", fields: ["emp.var.rate", "cons.price.idx", "cons.conf.idx", "euribor3m", "nr.employed"] },
 ];
 
 const EXAMPLES: { name: string; desc: string; values: Form }[] = [
@@ -41,26 +42,50 @@ export default function PredictPage() {
   }
 
   return (
-    <>
+    <RequireAuth>
       <PageHeader title="Prediksi satu nasabah" />
       <div className="grid gap-4 lg:grid-cols-5">
         <form onSubmit={submit} className="space-y-4 lg:col-span-3">
           {GROUPS.map((g) => (
             <Card key={g.title} title={g.title}>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <p className="mb-3 text-xs text-muted">{g.note}</p>
+              <div className="grid gap-4 sm:grid-cols-2">
                 {g.fields.map((n) => {
                   const f = spec(n);
+                  const bounds = NUMERIC_BOUNDS[n];
+                  const desc = description(n);
                   return (
                     <label key={n} className="block">
-                      <span className="mb-1 block text-xs text-muted">{label(n)}</span>
+                      <span className="mb-1 flex items-baseline justify-between gap-2 text-xs">
+                        <span className="font-medium text-text">{label(n)}</span>
+                        <code className="font-mono text-[11px] text-muted">{n}</code>
+                      </span>
                       {f.type === "categorical" ? (
                         <select className={inputCls} required value={String(form[n])} onChange={(e) => set(n, e.target.value)}>
                           <option value="" disabled>Pilih</option>
-                          {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+                          {f.options.map((o) => <option key={o} value={o}>{optionLabel(n, o)}</option>)}
                         </select>
                       ) : (
-                        <input className={inputCls} type="number" step="any" value={form[n]} required
-                          onChange={(e) => set(n, e.target.value === "" ? "" : Number(e.target.value))} />
+                        <input
+                          className={inputCls}
+                          type="number"
+                          min={bounds?.min}
+                          max={bounds?.max}
+                          step={bounds?.step ?? "any"}
+                          value={form[n]}
+                          required
+                          onChange={(e) => set(n, e.target.value === "" ? "" : Number(e.target.value))}
+                        />
+                      )}
+                      {desc && <span className="mt-1 block text-xs leading-relaxed text-muted">{desc}</span>}
+                      {n === "pdays" && (
+                        <button
+                          type="button"
+                          onClick={() => set("pdays", 999)}
+                          className="mt-1 cursor-pointer text-xs font-medium text-text underline hover:opacity-80"
+                        >
+                          Isi 999 (belum pernah dihubungi)
+                        </button>
                       )}
                     </label>
                   );
@@ -111,7 +136,10 @@ export default function PredictPage() {
                 <ul className="space-y-1.5 text-sm">
                   {res.factors.map((f) => (
                     <li key={f.feature} className="flex justify-between gap-3">
-                      <span className="min-w-0 truncate">{label(f.feature)} <span className="text-muted">{f.value}</span></span>
+                      <span className="min-w-0 truncate">
+                        {label(f.feature)} <code className="font-mono text-[11px] text-muted">({f.feature})</code>{" "}
+                        <span className="text-muted">— {valueLabel(f.feature, f.value)}</span>
+                      </span>
                       <span className="num shrink-0">{f.effect >= 0 ? "+" : "-"}{Math.abs(f.effect * 100).toFixed(1).replace(".", ",")}</span>
                     </li>
                   ))}
@@ -122,6 +150,6 @@ export default function PredictPage() {
           </div>
         </div>
       </div>
-    </>
+    </RequireAuth>
   );
 }

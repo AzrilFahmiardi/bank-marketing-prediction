@@ -57,7 +57,7 @@ export function HBar({ data, color = "#18181b", height, format = (v: number) => 
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 24, bottom: 0, left: 8 }}>
         <CartesianGrid stroke="#ececee" horizontal={false} />
         <XAxis type="number" {...axis} tickFormatter={format} />
-        <YAxis type="category" dataKey="name" width={170} {...axis} interval={0} />
+        <YAxis type="category" dataKey="name" width={235} {...axis} interval={0} />
         <Tooltip {...tip} formatter={(v) => format(Number(v))} cursor={{ fill: "#f4f4f5" }} />
         <Bar dataKey="value" radius={[0, 4, 4, 0]}>
           {data.map((d, i) => <Cell key={i} fill={d.value < 0 ? "#a1a1aa" : color} />)}
@@ -91,7 +91,7 @@ export function RateBars({ data, base, height }: { data: { name: string; rate: n
       <BarChart data={data} layout="vertical" margin={{ top: 0, right: 28, bottom: 0, left: 8 }}>
         <CartesianGrid stroke="#ececee" horizontal={false} />
         <XAxis type="number" {...axis} tickFormatter={(v) => `${v}%`} />
-        <YAxis type="category" dataKey="name" width={118} {...axis} interval={0} />
+        <YAxis type="category" dataKey="name" width={168} {...axis} interval={0} />
         <Tooltip {...tip} formatter={(v, _n, p) => [`${v}% (${(p.payload as { count: number }).count.toLocaleString("id-ID")} nasabah)`, "Rasio yes"]} cursor={{ fill: "#f4f4f5" }} />
         <Bar dataKey="rate" radius={[0, 4, 4, 0]}>
           {data.map((d, i) => <Cell key={i} fill={d.rate >= base * 100 ? "#18181b" : "#c4c4cc"} />)}

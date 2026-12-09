@@ -1,6 +1,9 @@
+import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 Job = Literal["admin.", "blue-collar", "entrepreneur", "housemaid", "management", "retired",
               "self-employed", "services", "student", "technician", "unemployed", "unknown"]
@@ -72,3 +75,35 @@ class BatchResponse(BaseModel):
     threshold: float
     rows: list[BatchRow]
     model_version: str
+
+
+class _EmailMixin(BaseModel):
+    email: str
+
+    @field_validator("email")
+    @classmethod
+    def _normalize_email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not _EMAIL_RE.match(v) or len(v) > 254:
+            raise ValueError("Invalid email address")
+        return v
+
+
+class RegisterRequest(_EmailMixin):
+    password: str = Field(min_length=8, max_length=72)
+
+
+class LoginRequest(_EmailMixin):
+    password: str = Field(min_length=1, max_length=72)
+
+
+class UserOut(BaseModel):
+    id: int
+    email: str
+    created_at: str
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    user: UserOut

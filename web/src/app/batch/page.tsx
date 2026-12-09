@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { RequireAuth } from "@/components/RequireAuth";
 import { Button, Card, ErrorNote, PageHeader, Stat, Tag, th } from "@/components/ui";
 import { api } from "@/lib/api";
 import { download, parseCsv, toCsv } from "@/lib/csv";
@@ -42,7 +43,7 @@ export default function BatchPage() {
   }
 
   return (
-    <>
+    <RequireAuth>
       <PageHeader title="Skoring file CSV" />
       <Card>
         <div
@@ -94,6 +95,6 @@ export default function BatchPage() {
           </Card>
         </>
       )}
-    </>
+    </RequireAuth>
   );
 }

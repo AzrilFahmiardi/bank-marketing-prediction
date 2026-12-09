@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { HBar, RateBars, TimelineChart } from "@/components/charts";
 import { Card, PageHeader, Stat, inputCls } from "@/components/ui";
-import { int, label, pct } from "@/lib/format";
+import { int, label, optionLabel, pct } from "@/lib/format";
 import { meta } from "@/lib/meta";
 
 const CATS = ["job", "education", "month", "poutcome", "contact", "marital", "day_of_week", "default", "housing", "loan"];
@@ -10,8 +10,8 @@ const CATS = ["job", "education", "month", "poutcome", "contact", "marital", "da
 export default function InsightsPage() {
   const [cat, setCat] = useState("poutcome");
   const e = meta.eda;
-  const rows = e.by_category[cat].map((r) => ({ name: r.value, rate: +(r.yes_rate * 100).toFixed(1), count: r.count }));
-  const corr = Object.entries(e.numeric_corr_with_target).map(([k, v]) => ({ name: label(k), value: v })).sort((a, b) => Math.abs(a.value) - Math.abs(b.value));
+  const rows = e.by_category[cat].map((r) => ({ name: optionLabel(cat, r.value), rate: +(r.yes_rate * 100).toFixed(1), count: r.count }));
+  const corr = Object.entries(e.numeric_corr_with_target).map(([k, v]) => ({ name: `${label(k)} (${k})`, value: v })).sort((a, b) => Math.abs(a.value) - Math.abs(b.value));
   return (
     <>
       <PageHeader title="Data" note="UCI Bank Marketing, 2008-2010, tanpa kolom duration." />
@@ -21,10 +21,10 @@ export default function InsightsPage() {
         <Stat label="Rasio yes" value={pct(e.yes_rate)} />
       </div>
       <Card className="mt-4" title="Rasio yes per kategori">
-        <label className="mb-3 block max-w-[220px]">
+        <label className="mb-3 block max-w-[280px]">
           <span className="sr-only">Fitur</span>
           <select className={inputCls} value={cat} onChange={(ev) => setCat(ev.target.value)}>
-            {CATS.map((c) => <option key={c} value={c}>{label(c)}</option>)}
+            {CATS.map((c) => <option key={c} value={c}>{label(c)} ({c})</option>)}
           </select>
         </label>
         <RateBars data={rows} base={e.yes_rate} />

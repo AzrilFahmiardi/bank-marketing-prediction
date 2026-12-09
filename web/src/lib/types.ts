@@ -70,3 +70,15 @@ export interface Stats {
   score_histogram?: { bucket: number; count: number }[];
   batch_jobs?: number; batch_rows?: number;
 }
+
+export interface User {
+  id: number;
+  email: string;
+  created_at: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: "bearer";
+  user: User;
+}
